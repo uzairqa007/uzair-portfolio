@@ -1,0 +1,15 @@
+WORKFLOW QA PRACTICE LAB — automated execution
+Synthetic data only. Not company software or company test results.
+Runtime: v24.24.0
+Executed: 2026-12-23T19:14:06.813Z
+
+W01 | Start task | expected true | observed true | PASS
+W02 | Resolve active task | expected true | observed true | PASS
+W03 | Close resolved task | expected true | observed true | PASS
+W04 | Disallow Open to Closed | expected false | observed false | PASS
+W05 | Reopen resolved task | expected true | observed true | PASS
+W06 | Disallow Closed to Open | expected false | observed false | PASS
+W07 | Reject unknown status | expected false | observed false | PASS
+W08 | Disallow same status | expected false | observed false | PASS
+
+8/8 passed

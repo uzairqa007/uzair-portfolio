@@ -1,0 +1,15 @@
+NOTIFICATION QA PRACTICE LAB — automated execution
+Synthetic data only. Not company software or company test results.
+Runtime: v24.24.0
+Executed: 2026-12-23T19:14:06.812Z
+
+N01 | Valid email message | expected true | observed true | PASS
+N02 | Invalid email recipient | expected false | observed false | PASS
+N03 | Valid SMS recipient | expected true | observed true | PASS
+N04 | Missing country code | expected false | observed false | PASS
+N05 | Blank message | expected false | observed false | PASS
+N06 | 160-character boundary | expected true | observed true | PASS
+N07 | 161 characters | expected false | observed false | PASS
+N08 | Invalid channel | expected false | observed false | PASS
+
+8/8 passed

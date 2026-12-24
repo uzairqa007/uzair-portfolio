@@ -1,0 +1,15 @@
+CHECKOUT QA PRACTICE LAB — automated execution
+Synthetic data only. Not company software or company test results.
+Runtime: v24.24.0
+Executed: 2026-12-23T19:14:06.805Z
+
+C01 | Valid amount and email | expected true | observed true | PASS
+C02 | Lower boundary | expected true | observed true | PASS
+C03 | Below lower boundary | expected false | observed false | PASS
+C04 | Upper boundary | expected true | observed true | PASS
+C05 | Above upper boundary | expected false | observed false | PASS
+C06 | Missing amount | expected false | observed false | PASS
+C07 | Invalid email | expected false | observed false | PASS
+C08 | Unsupported currency | expected false | observed false | PASS
+
+8/8 passed
