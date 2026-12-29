@@ -26,7 +26,7 @@ function renderProjects(){const query=search.value.trim().toLowerCase();let visi
 filters.forEach(btn=>btn.addEventListener('click',()=>{category=btn.dataset.filter;renderProjects();}));search.addEventListener('input',renderProjects);document.getElementById('clear-filter').addEventListener('click',()=>{category='all';search.value='';renderProjects();filters[0].focus();});
 const form=document.getElementById('contact-form'),feedback=document.getElementById('form-feedback');
 const submitButton=document.getElementById('contact-submit');
-const fields=[...form.querySelectorAll('input:not([type="hidden"]),textarea')];
+const fields=[...form.querySelectorAll('input[required],textarea[required]')];
 let sending=false;
 
 function validateField(field){
@@ -39,29 +39,61 @@ function validateField(field){
  field.setAttribute('aria-invalid',String(Boolean(msg)));
  return !msg;
 }
-form.addEventListener('submit',event=>{
- if(sending){event.preventDefault();return;}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(sending)return;
  const invalid=fields.filter(field=>!validateField(field));
  if(invalid.length){
-  event.preventDefault();
   feedback.textContent='Please correct the highlighted fields. Your entries have been kept.';
   invalid[0].focus();return;
  }
- // Submit valid data through the form's HTTPS POST endpoint.
- // FormSubmit handles email activation, spam protection and confirmation.
- // No success message is displayed until the external service accepts the form.
+
+ // Send a JSON request from the static portfolio to Web3Forms.
+ // The access key is a public form-routing identifier, not a Gmail password.
  fields.forEach(field=>{field.value=field.value.trim();});
+ const payload=Object.fromEntries(new FormData(form).entries());
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),25000);
  sending=true;
  submitButton.disabled=true;
- submitButton.textContent='Submitting…';
- feedback.textContent='Submitting your message. Please complete any verification if prompted.';
+ submitButton.textContent='Sending…';
+ form.setAttribute('aria-busy','true');
+ fields.forEach(field=>{field.readOnly=true;});
+ feedback.textContent='Sending your message…';
+ try{
+  const response=await fetch(form.action,{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Accept':'application/json'},
+   body:JSON.stringify(payload),
+   signal:controller.signal
+  });
+  const result=await response.json().catch(()=>null);
+  if(response.ok&&result&&result.success===true){
+   form.reset();
+   feedback.textContent='Message sent successfully! Thank you for getting in touch.';
+  }else if(response.status===429){
+   feedback.textContent='Too many requests. Please wait before trying again. Your message has been kept.';
+  }else if(response.status===401||response.status===403){
+   feedback.textContent='The email service rejected this submission. Please use the email link or try again later. Your message has been kept.';
+  }else{
+   feedback.textContent='Unable to confirm message delivery. Please try again later or use the email link. Your message has been kept.';
+  }
+ }catch(error){
+  feedback.textContent=error.name==='AbortError'
+   ?'The request timed out. Delivery could not be confirmed. Your message has been kept.'
+   :'Unable to reach the email service. Check your connection or use the email link. Your message has been kept.';
+ }finally{
+  clearTimeout(timeout);
+  sending=false;
+  submitButton.disabled=false;
+  submitButton.textContent='Send message';
+  form.removeAttribute('aria-busy');
+  fields.forEach(field=>{field.readOnly=false;});
+ }
 });
 fields.forEach(field=>field.addEventListener('input',()=>{
  if(field.getAttribute('aria-invalid')==='true')validateField(field);
  if(!sending)feedback.textContent='';
 }));
-window.addEventListener('pageshow',()=>{
- if(sending){sending=false;submitButton.disabled=false;submitButton.textContent='Send message';feedback.textContent='';}
-});
 // Preserve native required/email validation if JavaScript is unavailable.
 form.noValidate=true;
