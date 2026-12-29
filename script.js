@@ -25,6 +25,43 @@ let category='all';
 function renderProjects(){const query=search.value.trim().toLowerCase();let visible=0;cards.forEach(card=>{const match=(category==='all'||card.dataset.category===category)&&card.dataset.search.includes(query);card.hidden=!match;if(match)visible++;});filters.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.filter===category)));count.textContent=visible+' project'+(visible===1?'':'s');empty.hidden=visible!==0;}
 filters.forEach(btn=>btn.addEventListener('click',()=>{category=btn.dataset.filter;renderProjects();}));search.addEventListener('input',renderProjects);document.getElementById('clear-filter').addEventListener('click',()=>{category='all';search.value='';renderProjects();filters[0].focus();});
 const form=document.getElementById('contact-form'),feedback=document.getElementById('form-feedback');
-function validateField(field){const value=field.value.trim();let msg='';if(!value)msg='Please enter your '+field.name+'.';else if(field.name==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))msg='Enter a valid email address.';document.getElementById(field.name+'-error').textContent=msg;field.setAttribute('aria-invalid',String(Boolean(msg)));return !msg;}
-form.addEventListener('submit',event=>{event.preventDefault();const fields=[...form.querySelectorAll('input,textarea')],invalid=fields.filter(field=>!validateField(field));if(invalid.length){feedback.textContent='Please correct the highlighted fields. Your entries have been kept.';invalid[0].focus();return;}feedback.textContent='Validation successful. This is a demonstration only; no message was sent or stored.';if(!emailLink.hidden){const a=document.createElement('a');a.textContent=' Open your email application.';a.href='mailto:'+profile.email+'?subject='+encodeURIComponent(form.subject.value.trim())+'&body='+encodeURIComponent('From: '+form.name.value+' ('+form.email.value+')\n\n'+form.message.value);feedback.append(a);}});
-form.querySelectorAll('input,textarea').forEach(field=>field.addEventListener('input',()=>{if(field.getAttribute('aria-invalid')==='true')validateField(field);feedback.textContent='';}));
+const submitButton=document.getElementById('contact-submit');
+const fields=[...form.querySelectorAll('input:not([type="hidden"]),textarea')];
+let sending=false;
+
+function validateField(field){
+ const value=field.value.trim();
+ let msg='';
+ if(!value)msg='Please enter your '+field.name+'.';
+ else if(field.name==='email'&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)||field.validity.typeMismatch))msg='Enter a valid email address.';
+ else if(field.maxLength>0&&value.length>field.maxLength)msg='Please shorten this field to '+field.maxLength+' characters.';
+ document.getElementById(field.name+'-error').textContent=msg;
+ field.setAttribute('aria-invalid',String(Boolean(msg)));
+ return !msg;
+}
+form.addEventListener('submit',event=>{
+ if(sending){event.preventDefault();return;}
+ const invalid=fields.filter(field=>!validateField(field));
+ if(invalid.length){
+  event.preventDefault();
+  feedback.textContent='Please correct the highlighted fields. Your entries have been kept.';
+  invalid[0].focus();return;
+ }
+ // Submit valid data through the form's HTTPS POST endpoint.
+ // FormSubmit handles email activation, spam protection and confirmation.
+ // No success message is displayed until the external service accepts the form.
+ fields.forEach(field=>{field.value=field.value.trim();});
+ sending=true;
+ submitButton.disabled=true;
+ submitButton.textContent='Submitting…';
+ feedback.textContent='Submitting your message. Please complete any verification if prompted.';
+});
+fields.forEach(field=>field.addEventListener('input',()=>{
+ if(field.getAttribute('aria-invalid')==='true')validateField(field);
+ if(!sending)feedback.textContent='';
+}));
+window.addEventListener('pageshow',()=>{
+ if(sending){sending=false;submitButton.disabled=false;submitButton.textContent='Send message';feedback.textContent='';}
+});
+// Preserve native required/email validation if JavaScript is unavailable.
+form.noValidate=true;
